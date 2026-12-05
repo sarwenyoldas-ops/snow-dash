@@ -1,6 +1,8 @@
 import os
 from PIL import Image, ImageDraw
 os.chdir("android")
+from PIL import ImageFilter
+SRC=Image.open("../icons/icon.png").convert("RGBA")
 def art(S, fg_only=False, round_=False):
     k=4; N=S*k
     im=Image.new('RGBA',(N,N),(0,0,0,0)); d=ImageDraw.Draw(im)
@@ -25,10 +27,22 @@ def art(S, fg_only=False, round_=False):
     d.ellipse([*P(.47,.20),*P(.53,.26)],fill=(255,255,255,255))
     for y in (.34,.44): d.line([P(.14,y),P(.30,y)],fill=(255,255,255,200),width=int(N*.02*sc))
     return im.resize((S,S),Image.LANCZOS)
+def legacy(S,round_):
+    im=SRC.resize((S,S),Image.LANCZOS)
+    m=Image.new('L',(S*4,S*4),0); md=ImageDraw.Draw(m)
+    if round_: md.ellipse([0,0,S*4-1,S*4-1],fill=255)
+    else: md.rounded_rectangle([0,0,S*4-1,S*4-1],radius=int(S*4*.18),fill=255)
+    m=m.resize((S,S),Image.LANCZOS)
+    out=Image.new('RGBA',(S,S),(0,0,0,0)); out.paste(im,(0,0),m); return out
+def fore(S):
+    base=SRC.resize((S,S),Image.LANCZOS).filter(ImageFilter.GaussianBlur(S/10))
+    inner=SRC.resize((int(S*.68),int(S*.68)),Image.LANCZOS)
+    o=(S-inner.size[0])//2
+    base.paste(inner,(o,o)); return base
 for n,(a,f) in {'mdpi':(48,108),'hdpi':(72,162),'xhdpi':(96,216),'xxhdpi':(144,324),'xxxhdpi':(192,432)}.items():
     p=f'app/src/main/res/mipmap-{n}/'
-    art(a).save(p+'ic_launcher.png'); art(a,round_=True).save(p+'ic_launcher_round.png'); art(f,fg_only=True).save(p+'ic_launcher_foreground.png')
-open('app/src/main/res/values/ic_launcher_background.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#58B4F0</color>\n</resources>\n')
+    legacy(a,False).save(p+'ic_launcher.png'); legacy(a,True).save(p+'ic_launcher_round.png'); fore(f).save(p+'ic_launcher_foreground.png')
+open('app/src/main/res/values/ic_launcher_background.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#DCEBF7</color>\n</resources>\n')
 
 
 m=open('app/src/main/AndroidManifest.xml').read()
