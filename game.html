@@ -241,7 +241,7 @@ const dayKey=off=>{const d=new Date();d.setDate(d.getDate()+(off||0));return d.g
 const DREW=[5,8,10,12,15,20,30],MREW=8,MBONUS=10;
 let daily=Object.assign({last:'',streak:0},ld('sl-daily',{}));
 if(typeof daily.last!=='string')daily.last='';
-daily.streak=Math.max(0,Math.floor(+daily.streak)||0);
+{const sN=Math.floor(+daily.streak);daily.streak=Number.isFinite(sN)?Math.max(0,Math.min(1000,sN)):0}
 let dailyAsked=false,dailyOpen=false;
 const MPOOL=[
   {id:'score',n:[200,400,700],t:n=>'Score '+n+(n===1?' point':' points')+' in one run'},
@@ -254,12 +254,13 @@ let mis=ld('sl-miss',{});
 function seedRng(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h>>>=0;return()=>{h=(Math.imul(h,1664525)+1013904223)>>>0;return h/4294967296}}
 function checkDay(){
   const k=dayKey();
-  if(mis&&mis.day===k&&Array.isArray(mis.goals)&&mis.goals.length===3&&mis.prog&&typeof mis.prog==='object'&&Array.isArray(mis.done))return;
+  if(mis&&mis.day===k&&Array.isArray(mis.goals)&&mis.goals.length===3&&new Set(mis.goals.map(g=>g&&g.id)).size===3&&mis.goals.every(g=>g&&MPOOL.some(m=>m.id===g.id)&&Number.isFinite(g.n)&&g.n>0)&&mis.prog&&typeof mis.prog==='object'&&Object.values(mis.prog).every(v=>Number.isFinite(v))&&Array.isArray(mis.done)&&mis.done.every(x=>typeof x==='string'))return;
   const r=seedRng(k),ids=MPOOL.map(m=>m.id),goals=[];
   while(goals.length<3){const id=ids.splice(Math.floor(r()*ids.length),1)[0],m=MPOOL.find(x=>x.id===id);goals.push({id,n:m.n[Math.floor(r()*3)]})}
   mis={day:k,goals,prog:{},done:[],bonus:0};sv('sl-miss',mis);
 }
-const dailyReady=()=>daily.last!==dayKey();
+const dayNum=k=>{const a=String(k||'').split('-').map(Number);return a.length===3&&a.every(Number.isFinite)?a[0]*10000+a[1]*100+a[2]:0};
+const dailyReady=()=>dayNum(daily.last)<dayNum(dayKey());
 const nextStreak=()=>daily.last===dayKey(-1)?daily.streak+1:1;
 function endRun(){
   checkDay();
@@ -529,6 +530,7 @@ function refreshWho(){$('who').innerHTML=whoHTML();const pw=$('power');if(pw)pw.
 function refreshBank(){$('bank').innerHTML=GIFT+bank;$('bank').setAttribute('aria-label',bank+' saved gifts')}
 function showMenu(){refreshBank();mode='menu';wardOpen=false;resetWorld(dk,true);setUI('menu');refreshBest();refreshWho();refreshGoalsBtn();if(!dailyAsked&&dailyReady()){dailyAsked=true;openDaily(true)}}
 function startGame(k){
+  if(dailyOpen)openDaily(false);
   sv('sl-last',k);resetWorld(k,false);mode='play';hintT=3.2;setUI('');
   const A=abOf(cfg.outfit);lead=180+A.lead0;
   ap=startPerkOf(A);
@@ -550,7 +552,7 @@ function die(){
   const had=OUT.map((o,i)=>isOpen(i));
   if(score>best[dk]){best[dk]=score;newBest=score>0;sv('sl-best',best)}
   newUnl=OUT.map((o,i)=>i).filter(i=>!had[i]&&isOpen(i));
-  endRun();
+  try{endRun()}catch(e){missGot=[];bonusGot=false}
 }
 function nextMystery(){const l=OUT.map((o,i)=>i).filter(i=>OUT[i].lock&&!isOpen(i)).sort((a,b)=>OUT[a].need-OUT[b].need);return l.length?l[0]:null}
 function showOver(){
@@ -659,7 +661,7 @@ function update(dt){
         else if(air<=0&&inv<=0&&!has('turbo')&&!has('dozer')){
           const R0=o.r+rr0+A.hitR,dx0=o.x-px,dm=Math.min(Math.hypot(dx0,sy-cys[0]),Math.hypot(dx0,sy-cys[1]));
           if(dm>=R0&&dm<R0+10)o.cc=true;
-        }
+        }else o.cc=false;
       }
       for(const cy of cys){
         const dx=o.x-px,dy=sy-cy;
@@ -827,7 +829,7 @@ function draw(){
   if(mode==='play'||mode==='over'){
     if(mode==='play'&&lead<85){ctx.strokeStyle='rgba(232,80,91,'+(.3+.22*Math.sin(t*12))+')';ctx.lineWidth=14;ctx.strokeRect(0,0,W,H)}
     txt(String(score),W/2,52,48);
-    if(mode==='play'&&best[dk]>0)txt('Best '+best[dk],W/2,86,14,'#e6f3ff');
+    if(mode==='play'&&best[dk]>0)txt('Best '+best[dk],12,mult()>1?100:78,14,'#e6f3ff','left');
     if(mult()>1)txt('×'+mult()+' points',12,78,15,'#ffd34d','left');
     gift(24,50,.8);txt('×'+gifts,42,50,20,'#fff','left');
     let py2=70;
@@ -937,7 +939,7 @@ panel.addEventListener('click',e=>{
   }
   cfg[a]=a==='g'?b.dataset.v:+b.dataset.v;sv('sl-cfg',cfg);refreshWard();tone(520,700,.05,'sine',.04);
 });
-function openWard(o){wardOpen=o;pend=-1;setUI(o?'ward':'menu');if(o)refreshWard()}
+function openWard(o){if(dailyOpen)openDaily(false);wardOpen=o;pend=-1;setUI(o?'ward':'menu');if(o)refreshWard()}
 $('wardBtn').addEventListener('click',()=>openWard(true));
 $('goalsBtn').addEventListener('click',()=>openDaily(true));
 $('dailyCard').addEventListener('click',e=>{if(e.target.closest('#dCollect'))collectDaily();else if(e.target.closest('#dClose'))openDaily(false)});
