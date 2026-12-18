@@ -86,13 +86,33 @@ button:focus-visible{outline:.2em solid #ffd166;outline-offset:.15em}
 .chip .lock{position:absolute;top:.25em;right:.3em;width:1.15em;height:1.15em;color:var(--navy);opacity:.8}
 .ribbon{background:#eef6fb;border:.1em dashed #9db8cc;border-radius:.8em;padding:.4em .7em;font-size:.9em;line-height:1.3}
 @media(prefers-reduced-motion:reduce){.lv{transition:none}}
+
+#goalsBtn{display:flex;align-items:center;gap:.25em;min-height:3.3em;padding:0 .7em 0 .55em;border-radius:2em;background:#fff;color:var(--navy);font-weight:600;font-size:.85em;box-shadow:0 .15em 0 rgba(15,76,107,.3);pointer-events:auto;position:relative;white-space:nowrap}
+#goalsBtn svg{width:1.3em;height:1.3em}
+#goalsBtn .new{position:absolute;top:-.1em;right:-.05em;width:.95em;height:.95em;border-radius:50%;background:var(--coral);border:.16em solid #fff}
+#goalsBtn .new[hidden]{display:none}
+#dailyL{justify-content:center;align-items:center;background:rgba(10,45,70,.5);pointer-events:auto}
+#dailyL .card{max-height:94%;overflow:auto}
+#dailyL h2{color:var(--navy)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.25em}
+.day{background:#e4f0f8;border-radius:.6em;padding:.3em .05em;font-size:.72em;font-weight:600;display:grid;justify-items:center;gap:.1em;color:var(--ink)}
+.day svg{width:1.5em;height:1.5em}
+.day.now{background:var(--navy);color:#fff}
+.day.got{background:var(--mint);color:#fff}
+.goals{display:grid;gap:.35em;text-align:left}
+.goal{display:flex;align-items:center;gap:.5em;background:#eef6fb;border-radius:.8em;padding:.4em .6em;font-size:.88em;line-height:1.2;font-weight:500}
+.goal span{flex:1}
+.goal em{font-style:normal;font-weight:700;color:var(--navy);white-space:nowrap}
+.goal.ok{background:#d9f3e8}
+.goal.ok em{color:#1f8f66}
+#o-miss[hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="c" role="img" aria-label="Snow Dash game: tap to switch sides, pick perks and escape the avalanche."></canvas>
   <div id="menu" class="layer">
-    <div class="top"><div id="bank" aria-label="Saved gifts"></div><button id="wardBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 3 3 6l2 4 3-1v11h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg>Outfits</button></div>
+    <div class="top"><div id="bank" aria-label="Saved gifts"></div><button id="wardBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 3 3 6l2 4 3-1v11h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/></svg>Outfits</button><button id="goalsBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2a900" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg><span id="goalsTxt">Goals</span><i class="new" id="goalsNew" hidden></i></button></div>
     <h1 id="title">Snow Dash<small>Escape the avalanche</small></h1>
     <div id="who"></div>
     <div id="levels"></div>
@@ -106,6 +126,7 @@ button:focus-visible{outline:.2em solid #ffd166;outline-offset:.15em}
       <div class="lvl" id="o-pts">points</div>
       <div class="rec" id="o-best"></div>
       <div class="ribbon" id="o-unl"></div>
+      <div class="ribbon" id="o-miss" hidden></div>
       <div class="lvl" id="o-gifts"></div>
       <button class="primary" id="again" type="button">Try again</button>
       <div class="row"><button class="sec" id="menuBtn" type="button">Menu</button><button class="sec" id="share" type="button">Share score</button></div>
@@ -118,6 +139,7 @@ button:focus-visible{outline:.2em solid #ffd166;outline-offset:.15em}
       <button class="sec" id="quit" type="button">Quit to menu</button>
     </div>
   </div>
+  <div id="dailyL" class="layer hidden"><div class="card" role="dialog" aria-label="Daily gift and goals" id="dailyCard"></div></div>
   <button id="pauseBtn" type="button" class="hidden" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4.2" height="16" rx="1.4" fill="currentColor"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.4" fill="currentColor"/></svg></button>
   <button id="mute" type="button"></button>
 </div>
@@ -213,6 +235,78 @@ const muteBtn=$('mute');
 function muteIcon(){muteBtn.innerHTML=muted?IOFF:ION;muteBtn.setAttribute('aria-label',muted?'Turn sound on':'Turn sound off')}
 muteIcon();
 muteBtn.addEventListener('click',()=>{muted=!muted;muteIcon();sv('sl-mute',muted);muteBtn.blur()});
+
+/* dagelijks cadeau en dagelijkse doelen */
+const dayKey=off=>{const d=new Date();d.setDate(d.getDate()+(off||0));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const DREW=[5,8,10,12,15,20,30],MREW=8,MBONUS=10;
+let daily=Object.assign({last:'',streak:0},ld('sl-daily',{}));
+if(typeof daily.last!=='string')daily.last='';
+daily.streak=Math.max(0,Math.floor(+daily.streak)||0);
+let dailyAsked=false,dailyOpen=false;
+const MPOOL=[
+  {id:'score',n:[200,400,700],t:n=>'Score '+n+(n===1?' point':' points')+' in one run'},
+  {id:'gifts',n:[8,15,25],t:n=>'Collect '+n+(n===1?' gift':' gifts')+' in one run'},
+  {id:'perks',n:[2,3,5],t:n=>'Pick '+n+(n===1?' perk':' perks')+' in one run'},
+  {id:'close',n:[3,6,10],t:n=>'Make '+n+(n===1?' close call':' close calls')+' in one run'},
+  {id:'runs',n:[2,3,5],t:n=>'Play '+n+(n===1?' run':' runs')+' today',sum:1}
+];
+let mis=ld('sl-miss',{});
+function seedRng(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h>>>=0;return()=>{h=(Math.imul(h,1664525)+1013904223)>>>0;return h/4294967296}}
+function checkDay(){
+  const k=dayKey();
+  if(mis&&mis.day===k&&Array.isArray(mis.goals)&&mis.goals.length===3&&mis.prog&&typeof mis.prog==='object'&&Array.isArray(mis.done))return;
+  const r=seedRng(k),ids=MPOOL.map(m=>m.id),goals=[];
+  while(goals.length<3){const id=ids.splice(Math.floor(r()*ids.length),1)[0],m=MPOOL.find(x=>x.id===id);goals.push({id,n:m.n[Math.floor(r()*3)]})}
+  mis={day:k,goals,prog:{},done:[],bonus:0};sv('sl-miss',mis);
+}
+const dailyReady=()=>daily.last!==dayKey();
+const nextStreak=()=>daily.last===dayKey(-1)?daily.streak+1:1;
+function endRun(){
+  checkDay();
+  const st={score,gifts,perks:runPerks,close:runClose,runs:1};
+  missGot=[];bonusGot=false;
+  for(const g of mis.goals){
+    const m=MPOOL.find(x=>x.id===g.id),v=m.sum?(mis.prog[g.id]||0)+st[g.id]:Math.max(mis.prog[g.id]||0,st[g.id]);
+    mis.prog[g.id]=v;
+    if(!mis.done.includes(g.id)&&v>=g.n){mis.done.push(g.id);bank+=MREW;missGot.push(g)}
+  }
+  if(missGot.length&&!mis.bonus&&mis.done.length===mis.goals.length){mis.bonus=1;bank+=MBONUS;bonusGot=true}
+  if(missGot.length)sv('sl-bank',bank);
+  sv('sl-miss',mis);
+}
+function collectDaily(){
+  if(!dailyReady())return;
+  const n=nextStreak(),amt=DREW[(n-1)%7];
+  daily={last:dayKey(),streak:n};sv('sl-daily',daily);
+  bank+=amt;sv('sl-bank',bank);
+  tone(600,1200,.3,'square',.06);refreshBank();renderDaily();refreshGoalsBtn();
+}
+function renderDaily(){
+  checkDay();
+  const ready=dailyReady(),n=ready?nextStreak():daily.streak,idx=Math.max(0,n-1)%7;
+  let h='<h2>Daily gift</h2><div class="days">';
+  for(let i=0;i<7;i++)h+='<div class="day'+(i<idx||(i===idx&&!ready)?' got':i===idx?' now':'')+'"><span>Day '+(i+1)+'</span>'+GIFT+'<span>'+DREW[i]+'</span></div>';
+  h+='</div>';
+  h+=ready?'<button class="primary" id="dCollect" type="button">Collect '+DREW[idx]+' gifts</button>':'<div class="lvl">Collected! Come back tomorrow for '+DREW[daily.streak%7]+' gifts.</div>';
+  h+='<div class="sect">Daily goals <small>'+MREW+' gifts each</small></div><div class="goals">';
+  for(const g of mis.goals){
+    const m=MPOOL.find(x=>x.id===g.id),d=mis.done.includes(g.id),p=Math.min(g.n,mis.prog[g.id]||0);
+    h+='<div class="goal'+(d?' ok':'')+'"><span>'+m.t(g.n)+'</span><em>'+(d?'Done!':p+'/'+g.n)+'</em></div>';
+  }
+  h+='</div><div class="ribbon">Finish all 3 goals for <b>+'+MBONUS+'</b> bonus gifts.'+(mis.bonus?' You got it!':'')+'</div>';
+  h+='<button class="sec" id="dClose" type="button">Close</button>';
+  $('dailyCard').innerHTML=h;
+}
+function openDaily(o){
+  dailyOpen=o;$('dailyL').classList.toggle('hidden',!o);
+  if(o){renderDaily();const b=$('dCollect')||$('dClose');if(b)b.focus({preventScroll:true})}else refreshGoalsBtn();
+}
+function refreshGoalsBtn(){
+  checkDay();
+  $('goalsTxt').textContent='Goals '+mis.done.length+'/'+mis.goals.length;
+  $('goalsNew').hidden=!dailyReady();
+}
+
 
 /* tekenhulp */
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -343,6 +437,7 @@ const md=(a,n)=>((a%n)+n)%n;
 let mode='menu',wardOpen=false,D=DF[dk],t=0,dist=0,slow=1,px=180,vx=0,dir=1,lead=180,inv=0,score=0,scoreF=0,gifts=0,shake=0,hintT=0,overT=0,overShown=false,newBest=false,spd=110;
 let ap=null,dis=null,air=0,airMax=.7,usedFree=false,god=false,gateD=Infinity,gateId=0,deck=[],afterGate=false,banner=null;
 let lastGate=0,paused=false,cd=0,newUnl=[];
+let runPerks=0,runClose=0,comboN=0,comboT=-9,beatBest=false,missGot=[],bonusGot=false;
 let objs=[],trail=[],parts=[],pops=[],nextD=0,prevC=180,lastTrail=0;
 const flakes=Array.from({length:44},()=>({x:Math.random()*420,y:Math.random()*H,r:1+Math.random()*2.4,ph:Math.random()*6}));
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -406,7 +501,7 @@ function spawnRows(df){
   }
 }
 function resetWorld(k,menu){
-  paused=false;cd=0;newUnl=[];dk=k;D=DF[k];dist=0;slow=1;px=W/2;vx=0;dir=1;lead=180;inv=0;score=0;scoreF=0;gifts=0;shake=0;newBest=false;
+  paused=false;cd=0;newUnl=[];runPerks=0;runClose=0;comboN=0;comboT=-9;beatBest=false;missGot=[];bonusGot=false;dk=k;D=DF[k];dist=0;slow=1;px=W/2;vx=0;dir=1;lead=180;inv=0;score=0;scoreF=0;gifts=0;shake=0;newBest=false;
   ap=null;dis=null;air=0;airMax=.7;usedFree=false;banner=null;deck=[];gateId=0;afterGate=false;
   objs=[];trail=[];parts=[];pops=[];prevC=W/2;lastTrail=0;nextD=menu?-PY-120:520;spd=menu?110:0;
   gateD=menu?Infinity:2200;lastGate=0;
@@ -432,7 +527,7 @@ function refreshBest(){levels.querySelectorAll('.lv').forEach(b=>{const k=b.data
 function whoHTML(){const O=OUT[cfg.outfit];return '<b>'+O.n+'</b> · '+O.pw+'<br>'+O.tx}
 function refreshWho(){$('who').innerHTML=whoHTML();const pw=$('power');if(pw)pw.innerHTML='<b>'+OUT[cfg.outfit].n+' · '+OUT[cfg.outfit].pw+':</b> '+OUT[cfg.outfit].tx}
 function refreshBank(){$('bank').innerHTML=GIFT+bank;$('bank').setAttribute('aria-label',bank+' saved gifts')}
-function showMenu(){refreshBank();mode='menu';wardOpen=false;resetWorld(dk,true);setUI('menu');refreshBest();refreshWho()}
+function showMenu(){refreshBank();mode='menu';wardOpen=false;resetWorld(dk,true);setUI('menu');refreshBest();refreshWho();refreshGoalsBtn();if(!dailyAsked&&dailyReady()){dailyAsked=true;openDaily(true)}}
 function startGame(k){
   sv('sl-last',k);resetWorld(k,false);mode='play';hintT=3.2;setUI('');
   const A=abOf(cfg.outfit);lead=180+A.lead0;
@@ -455,11 +550,14 @@ function die(){
   const had=OUT.map((o,i)=>isOpen(i));
   if(score>best[dk]){best[dk]=score;newBest=score>0;sv('sl-best',best)}
   newUnl=OUT.map((o,i)=>i).filter(i=>!had[i]&&isOpen(i));
+  endRun();
 }
 function nextMystery(){const l=OUT.map((o,i)=>i).filter(i=>OUT[i].lock&&!isOpen(i)).sort((a,b)=>OUT[a].need-OUT[b].need);return l.length?l[0]:null}
 function showOver(){
   overShown=true;setUI('over');
-  $('o-lv').textContent=D.n;$('o-score').textContent=score;$('o-pts').textContent=score===1?'point':'points';
+  $('o-lv').textContent=D.n+(runClose?' · '+runClose+(runClose===1?' close call':' close calls'):'');
+  const om=$('o-miss');
+  if(missGot.length){om.hidden=false;om.innerHTML='<b>'+(missGot.length>1?'Goals complete!':'Goal complete!')+'</b><br>'+missGot.map(g=>MPOOL.find(m=>m.id===g.id).t(g.n)).join('<br>')+'<br>+'+(missGot.length*MREW+(bonusGot?MBONUS:0))+' gifts'+(bonusGot?' (bonus for all 3 goals!)':'')}else om.hidden=true;$('o-score').textContent=score;$('o-pts').textContent=score===1?'point':'points';
   $('o-best').textContent=newBest?'New best!':'Best: '+best[dk];
   $('o-gifts').textContent='+'+gifts+(gifts===1?' gift':' gifts')+' saved · You have '+bank+(OUT.some((o,i)=>o.shop&&!isOpen(i))?' to spend in Outfits':'');
   const nx=nextMystery(),ou=$('o-unl');
@@ -490,7 +588,7 @@ function givePerk(id){
   ap={id,t:L,max:L,ch:P.ch?P.ch+(id==='jump'&&A.perkDur>1?1:0):0};
   tone(600,1000,.15,'square',.05);say(P.n+'!',P.d.replace('{t}',Math.ceil(L-.001)).replace('{c}',ap.ch),2.6);
 }
-function takeOrb(o){
+function takeOrb(o){runPerks++;
   for(const q of objs)if(q.k==='orb'&&q.g===o.g)q.done=true;
   burst(PKM[o.perk].c.replace('#','')?hex(PKM[o.perk].c):'255,255,255',o.x,PY-(o.d-dist),16,260,.6);
   givePerk(o.perk);
@@ -518,6 +616,12 @@ function obstacle(o,dx,A){
   burst('255,255,255',px,PY-20,14,240,.6);
 }
 
+function closeCall(){
+  comboN=(t-comboT<2.4)?comboN+1:1;comboT=t;runClose++;
+  const q=Math.min(comboN,5),pts=Math.round(2*q*mult());scoreF+=pts;
+  tone(900+q*110,1500+q*110,.09,'sine',.05);
+  pops.push({x:Math.max(46,Math.min(W-46,px)),y:PY-52,s:(comboN>1?'Close ×'+comboN:'Close!')+' +'+pts,l:.9});
+}
 function update(dt){
   t+=dt;
   for(const f of flakes){f.y+=(26+f.r*13)*dt;f.x+=Math.sin(t*1.4+f.ph)*14*dt;if(f.y>H+6){f.y=-6;f.x=Math.random()*W}}
@@ -550,6 +654,13 @@ function update(dt){
       if(o.done||o.hit)continue;
       const sy=PY-(o.d-dist);
       if(sy<PY-80||sy>PY+60)continue;
+      if((o.k==='tree'||o.k==='rock')&&!o.cc0){
+        if(sy>PY+34){if(o.cc){o.cc0=true;closeCall()}}
+        else if(air<=0&&inv<=0&&!has('turbo')&&!has('dozer')){
+          const R0=o.r+rr0+A.hitR,dx0=o.x-px,dm=Math.min(Math.hypot(dx0,sy-cys[0]),Math.hypot(dx0,sy-cys[1]));
+          if(dm>=R0&&dm<R0+10)o.cc=true;
+        }
+      }
       for(const cy of cys){
         const dx=o.x-px,dy=sy-cy;
         const R=o.r+(o.k==='gift'?15+A.giftR:o.k==='orb'?14:rr0+A.hitR);
@@ -567,6 +678,7 @@ function update(dt){
     if(Math.random()<.7)parts.push({x:px+(Math.random()-.5)*12,y:PY+22,vx:(Math.random()-.5)*40-vx*.12,vy:15,l:.45,r:1.4+Math.random()*2,c:has('slime')?'110,210,110':'255,255,255'});
     if(has('turbo'))parts.push({x:px+(Math.random()-.5)*10,y:PY+24,vx:(Math.random()-.5)*50,vy:60,l:.35,r:3+Math.random()*3,c:'255,'+(120+Math.floor(Math.random()*100))+',40'});
     score=Math.floor(scoreF);
+    if(!beatBest&&best[dk]>0&&score>best[dk]){beatBest=true;say('New best!','You beat your record of '+best[dk],2.2);tone(700,1400,.25,'sine',.07);burst('255,210,80',px,PY-20,18,260,.7)}
     if(lead<=0){if(god)lead=40;else die()}
   }else{
     spd=0;lead=Math.max(-130,lead-520*dt);overT+=dt;
@@ -650,14 +762,24 @@ function pill(x,y,col,id,label,ratio,extra){
   if(extra){ctx.textAlign='right';ctx.fillText(extra,x+143,y+13)}
   if(ratio!=null){ctx.fillStyle='rgba(15,76,107,.15)';rr(ctx,x+36,y+23,104,5,2.5);ctx.fill();ctx.fillStyle=col;rr(ctx,x+36,y+23,Math.max(4,104*Math.min(1,ratio)),5,2.5);ctx.fill()}
 }
+
+/* dag, zonsondergang, nacht, ochtend: wisselt tijdens de run */
+const SKY=[['#f7fbff','#deeefa'],['#ffe9dc','#f7c9bd'],['#6f89c4','#9fb6e0'],['#e3eeff','#c4d8f3']],SKYL=7000;
+function mix(a,b,f){const p=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)],x=p(a),y=p(b);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*f)).join(',')+')'}
+function skyAt(){
+  const u=mode==='menu'?0:dist/SKYL,fl=Math.floor(u),i=fl%4,f=u-fl,s=f*f*(3-2*f),a=SKY[i],b=SKY[(i+1)%4];
+  return {top:mix(a[0],b[0],s),bot:mix(a[1],b[1],s),night:i===1?s:i===2?1-s:0};
+}
 function draw(){
   ctx.setTransform(sc,0,0,sc,0,0);
   if(shake>0)ctx.translate((Math.random()-.5)*12*shake,(Math.random()-.5)*12*shake);
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f7fbff');g.addColorStop(1,'#deeefa');
+  const sk=skyAt(),g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,sk.top);g.addColorStop(1,sk.bot);
   ctx.fillStyle=g;ctx.fillRect(-14,-14,W+28,H+28);
+  if(sk.night>.04)for(let i=0;i<18;i++){ctx.fillStyle='rgba(255,255,255,'+(sk.night*(.45+.4*Math.sin(t*2+i*1.7))).toFixed(3)+')';ctx.beginPath();ctx.arc(md(i*61+11,W),md(i*89+7,H*.62),1+i%3*.5,0,TAU);ctx.fill()}
+  const ca=(.9-.2*sk.night).toFixed(3);
   for(let i=0;i<10;i++){
     const x=md(i*97+23,W),y=md(i*151+dist,H+160)-80;
-    el(ctx,x,y+5,46+i%3*12,12,'rgba(150,190,225,.28)');el(ctx,x,y,46+i%3*12,10,'rgba(255,255,255,.9)');
+    el(ctx,x,y+5,46+i%3*12,12,'rgba(150,190,225,.28)');el(ctx,x,y,46+i%3*12,10,'rgba(255,255,255,'+ca+')');
   }
   for(let side=0;side<2;side++)for(let i=0;i<14;i++){
     const y=md(i*52+side*26+dist,728)-60,x=side?W+8-md(i*13,9):-8+md(i*13,9);
@@ -705,6 +827,7 @@ function draw(){
   if(mode==='play'||mode==='over'){
     if(mode==='play'&&lead<85){ctx.strokeStyle='rgba(232,80,91,'+(.3+.22*Math.sin(t*12))+')';ctx.lineWidth=14;ctx.strokeRect(0,0,W,H)}
     txt(String(score),W/2,52,48);
+    if(mode==='play'&&best[dk]>0)txt('Best '+best[dk],W/2,86,14,'#e6f3ff');
     if(mult()>1)txt('×'+mult()+' points',12,78,15,'#ffd34d','left');
     gift(24,50,.8);txt('×'+gifts,42,50,20,'#fff','left');
     let py2=70;
@@ -742,6 +865,7 @@ $('again').addEventListener('click',()=>startGame(dk));
 $('menuBtn').addEventListener('click',showMenu);
 $('share').addEventListener('click',async()=>{
   const s='I scored '+score+(score===1?' point':' points')+' on '+DF[dk].n+' in Snow Dash! Can you escape the avalanche?';
+  if(navigator.share){try{await navigator.share({text:s});return}catch(e){if(e&&e.name==='AbortError')return}}
   let ok=false;try{await navigator.clipboard.writeText(s);ok=true}catch(e){}
   $('share').textContent=ok?'Copied!':'Copy it yourself';
   if(!ok)$('o-gifts').textContent=s;
@@ -815,6 +939,9 @@ panel.addEventListener('click',e=>{
 });
 function openWard(o){wardOpen=o;pend=-1;setUI(o?'ward':'menu');if(o)refreshWard()}
 $('wardBtn').addEventListener('click',()=>openWard(true));
+$('goalsBtn').addEventListener('click',()=>openDaily(true));
+$('dailyCard').addEventListener('click',e=>{if(e.target.closest('#dCollect'))collectDaily();else if(e.target.closest('#dClose'))openDaily(false)});
+$('dailyL').addEventListener('click',e=>{if(e.target===$('dailyL'))openDaily(false)});
 $('done').addEventListener('click',()=>openWard(false));
 $('pauseBtn').addEventListener('click',()=>setPause(true));
 $('resume').addEventListener('click',()=>setPause(false));
@@ -826,6 +953,7 @@ wrap.addEventListener('pointerdown',e=>{
   e.preventDefault();turn();
 });
 addEventListener('keydown',e=>{
+  if(dailyOpen){if(e.code==='Escape')openDaily(false);return}
   if(mode==='play'){
     if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();setPause(!paused);return}
     if(paused||cd>0)return;
