@@ -1090,7 +1090,7 @@ function goBack(){
   else return false;
   return true;
 }
-try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A&&A.addListener)A.addListener('backButton',()=>{if(!goBack())A.minimizeApp()})}catch(e){}
+try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A&&A.addListener)A.addListener('backButton',()=>{if(!goBack())A.exitApp()})}catch(e){}
 
 document.addEventListener('pointerdown',e=>{
   if(mode!=='play'||paused||cd>0||(e.target.closest&&e.target.closest('button')))return;

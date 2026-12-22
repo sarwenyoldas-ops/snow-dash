@@ -18,6 +18,7 @@ adb shell input keyevent BACK; sleep 3
 adb shell input keyevent BACK; sleep 2; shot 6-back-is-menu
 adb shell input keyevent BACK; sleep 2; shot 7-after-back
 adb shell input keyevent BACK; sleep 8; shot 8-home
+adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity" | grep -q $A && { echo "BACK DID NOT LEAVE"; LEFT=no; }
 adb shell am start -W -n $A/.MainActivity; sleep 6; shot 9-again
 adb logcat -d | grep -iE "capacitor|chromium.*console|AndroidRuntime" | tail -80 > shots/log.txt
 cat shots/log.txt
@@ -27,3 +28,4 @@ montage shots/*.png -resize 300x -tile 5x -geometry +4+4 -quality 60 shots/all.j
 if grep -q "js.error" shots/log.txt; then echo "GAME ERROR"; exit 1; fi
 if grep -q "FATAL EXCEPTION" shots/log.txt; then echo "APP CRASHED"; exit 1; fi
 adb shell pidof $A || { echo "APP NOT RUNNING"; exit 1; }
+[ -z "$LEFT" ] || exit 1
