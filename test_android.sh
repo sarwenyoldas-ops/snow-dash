@@ -1,0 +1,23 @@
+#!/bin/bash
+# speelt de testversie kort op een virtuele telefoon en bewaart schermfoto's
+A=com.taponegames.snowdash
+shot(){ adb exec-out screencap -p > "shots/$1.png"; echo "$1: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity')"; }
+adb install -r app-debug.apk || exit 1
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb logcat -c
+adb shell am start -W -n $A/.MainActivity
+sleep 1; shot 0-start
+sleep 25; shot 1-menu
+S=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${S%x*}; H=${S#*x}
+adb shell input tap $((W/2)) $((H*92/100)); sleep 3; shot 2-play
+for i in 1 2 3 4; do adb shell input tap $((W/3)) $((H/2)); sleep 0.6; done; shot 3-play
+adb shell input keyevent BACK; sleep 2; shot 4-back-is-pause
+adb shell input keyevent BACK; sleep 90; shot 5-game-over
+adb shell input keyevent BACK; sleep 2; shot 6-back-is-menu
+adb shell input keyevent BACK; sleep 2; shot 7-after-back
+adb shell input keyevent BACK; sleep 2; shot 8-home
+adb shell am start -W -n $A/.MainActivity; sleep 3; shot 9-again
+adb logcat -d | grep -iE "capacitor|chromium.*console|AndroidRuntime" | tail -80 > shots/log.txt
+cat shots/log.txt
+if grep -q "FATAL EXCEPTION" shots/log.txt; then echo "APP CRASHED"; exit 1; fi
+adb shell pidof $A || { echo "APP NOT RUNNING"; exit 1; }

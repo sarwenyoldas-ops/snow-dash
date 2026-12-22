@@ -45,15 +45,28 @@ for n,(a,f) in {'mdpi':(48,108),'hdpi':(72,162),'xhdpi':(96,216),'xxhdpi':(144,3
 open('app/src/main/res/values/ic_launcher_background.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#DCEBF7</color>\n</resources>\n')
 
 
+# opstartscherm: ons eigen icoon op sneeuwkleur in plaats van het standaardlogo
+import glob
+for f in glob.glob('app/src/main/res/drawable*/splash.png'):
+    w,h=Image.open(f).size; S=int(min(w,h)*.4)
+    im=Image.new('RGBA',(w,h),(234,245,253,255)); ic=legacy(S,False); im.paste(ic,((w-S)//2,(h-S)//2),ic); im.convert('RGB').save(f)
+
+# ook het stukje scherm naast de camera gebruiken (geen zwarte balk bovenin)
+st=open('app/src/main/res/values/styles.xml').read()
+cut='        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>\n    </style>'
+os.makedirs('app/src/main/res/values-v28',exist_ok=True)
+open('app/src/main/res/values-v28/styles.xml','w').write(st.replace('    </style>',cut))
+
 m=open('app/src/main/AndroidManifest.xml').read()
 m=m.replace('android:launchMode="singleTask"','android:launchMode="singleTask"\n            android:screenOrientation="portrait"')
 import re
 m=re.sub(r'\s*<!-- Permissions -->\s*<uses-permission android:name="android.permission.INTERNET" />','',m)
+m=m.replace('</manifest>','    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>')
 m=m.replace('android:allowBackup="true"','android:allowBackup="false"')
 open('app/src/main/AndroidManifest.xml','w').write(m)
 g=open('app/build.gradle').read()
 if 'versionCode 1' not in g or 'versionName "1.0"' not in g: print('WARNING: version lines not found in build.gradle')
-g=g.replace('versionCode 1','versionCode 2',1).replace('versionName "1.0"','versionName "1.1"',1)
+g=g.replace('versionCode 1','versionCode 3',1).replace('versionName "1.0"','versionName "1.2"',1)
 g=g.replace('    buildTypes {\n        release {','''    signingConfigs {
         release {
             if (System.getenv("KEYSTORE_FILE")) {

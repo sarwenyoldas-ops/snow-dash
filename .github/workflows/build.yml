@@ -48,6 +48,7 @@ jobs:
           name: snow-dash-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
       - name: Publish bundle to branch
+        if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/snow-dash.aab"

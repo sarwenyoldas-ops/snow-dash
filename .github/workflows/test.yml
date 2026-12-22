@@ -1,0 +1,53 @@
+name: Test on Android
+# Zet een testversie op een virtuele telefoon, speelt even en maakt schermfoto's. Publiceert niets.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['upgrade-*']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build test app
+        run: |
+          pip install pillow
+          npm install
+          mkdir -p www
+          cp game.html www/index.html
+          npx cap add android
+          python3 mk_android.py
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug bundleRelease --no-daemon
+          mkdir -p ../shots
+          cp app/build/outputs/apk/debug/app-debug.apk ..
+          grep -rh "uses-permission" app/build/intermediates/merged_manifests/release/ | sort -u | tee ../shots/permissions.txt
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Play on a virtual phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: bash test_android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots

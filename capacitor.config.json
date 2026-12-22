@@ -1,1 +1,1 @@
-{"appId":"com.taponegames.snowdash","appName":"Snow Dash","webDir":"www","android":{"allowMixedContent":false},"server":{"androidScheme":"https"}}
+{"appId":"com.taponegames.snowdash","appName":"Snow Dash","webDir":"www","android":{"allowMixedContent":false,"backgroundColor":"#EAF5FD"},"server":{"androidScheme":"https"},"plugins":{"SystemBars":{"hidden":true,"insetsHandling":"css","initialViewportFitValueHint":"cover"}}}
