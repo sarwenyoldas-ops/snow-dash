@@ -19,5 +19,9 @@ adb shell input keyevent BACK; sleep 2; shot 8-home
 adb shell am start -W -n $A/.MainActivity; sleep 3; shot 9-again
 adb logcat -d | grep -iE "capacitor|chromium.*console|AndroidRuntime" | tail -80 > shots/log.txt
 cat shots/log.txt
+# klein overzichtsplaatje in het logboek
+sudo apt-get install -y -q imagemagick >/dev/null 2>&1
+montage shots/*.png -resize 300x -tile 5x -geometry +4+4 -quality 60 shots/all.jpg && { echo IMG_BEGIN; base64 -w 1000 shots/all.jpg; echo IMG_END; }
+if grep -q "js.error" shots/log.txt; then echo "GAME ERROR"; exit 1; fi
 if grep -q "FATAL EXCEPTION" shots/log.txt; then echo "APP CRASHED"; exit 1; fi
 adb shell pidof $A || { echo "APP NOT RUNNING"; exit 1; }
