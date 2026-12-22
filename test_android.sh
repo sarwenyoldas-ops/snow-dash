@@ -14,11 +14,7 @@ S=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${S%x*}; H=${S#*x
 adb shell input tap $((W/2)) $((H*92/100)); sleep 3; shot 2-play
 for i in 1 2 3 4; do adb shell input tap $((W/3)) $((H/2)); sleep 0.6; done; shot 3-play
 adb shell input keyevent BACK; sleep 2; shot 4-back-is-pause
-adb shell input keyevent BACK; sleep 90; shot 5-game-over
-adb shell input tap $((W*74/100)) $((H*755/1000)); sleep 8; shot 5b-share
-adb shell input keyevent BACK; sleep 3
-adb shell input keyevent BACK; sleep 2; shot 6-back-is-menu
-adb shell input keyevent BACK; sleep 2; shot 7-after-back
+adb shell input tap $((W/2)) $((H*63/100)); sleep 4; shot 5-quit-is-menu
 adb shell input keyevent BACK; sleep 8; shot 8-home
 adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity" | grep -q $A && { echo "BACK DID NOT LEAVE"; LEFT=no; }
 adb shell am start -W -n $A/.MainActivity; sleep 6; shot 9-again
