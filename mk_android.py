@@ -53,6 +53,12 @@ for f in glob.glob('app/src/main/res/drawable*/splash.png'):
 
 # ook het stukje scherm naast de camera gebruiken (geen zwarte balk bovenin)
 st=open('app/src/main/res/values/styles.xml').read()
+# sneeuwkleur achter het spel, ook als de telefoon op donker staat
+nb='<item name="android:background">@null</item>'
+if nb not in st: print('WARNING: background line not found in styles.xml')
+st=st.replace(nb,nb+'\n        <item name="android:windowBackground">@color/snow</item>')
+open('app/src/main/res/values/styles.xml','w').write(st)
+open('app/src/main/res/values/snow.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="snow">#EEF6FD</color>\n</resources>\n')
 cut='        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>\n    </style>'
 os.makedirs('app/src/main/res/values-v28',exist_ok=True)
 open('app/src/main/res/values-v28/styles.xml','w').write(st.replace('    </style>',cut))

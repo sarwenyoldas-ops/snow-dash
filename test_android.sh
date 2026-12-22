@@ -13,10 +13,12 @@ adb shell input tap $((W/2)) $((H*92/100)); sleep 3; shot 2-play
 for i in 1 2 3 4; do adb shell input tap $((W/3)) $((H/2)); sleep 0.6; done; shot 3-play
 adb shell input keyevent BACK; sleep 2; shot 4-back-is-pause
 adb shell input keyevent BACK; sleep 90; shot 5-game-over
+adb shell input tap $((W*74/100)) $((H*755/1000)); sleep 8; shot 5b-share
+adb shell input keyevent BACK; sleep 3
 adb shell input keyevent BACK; sleep 2; shot 6-back-is-menu
 adb shell input keyevent BACK; sleep 2; shot 7-after-back
-adb shell input keyevent BACK; sleep 2; shot 8-home
-adb shell am start -W -n $A/.MainActivity; sleep 3; shot 9-again
+adb shell input keyevent BACK; sleep 8; shot 8-home
+adb shell am start -W -n $A/.MainActivity; sleep 6; shot 9-again
 adb logcat -d | grep -iE "capacitor|chromium.*console|AndroidRuntime" | tail -80 > shots/log.txt
 cat shots/log.txt
 # klein overzichtsplaatje in het logboek
