@@ -4,7 +4,9 @@ A=com.taponegames.snowdash
 shot(){ adb exec-out screencap -p > "shots/$1.png"; echo "$1: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity')"; }
 adb install -r app-debug.apk || exit 1
 adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c
+sleep 40
 adb shell am start -W -n $A/.MainActivity
 sleep 1; shot 0-start
 sleep 25; shot 1-menu
@@ -20,8 +22,8 @@ adb shell input keyevent BACK; sleep 2; shot 7-after-back
 adb shell input keyevent BACK; sleep 8; shot 8-home
 adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity" | grep -q $A && { echo "BACK DID NOT LEAVE"; LEFT=no; }
 adb shell am start -W -n $A/.MainActivity; sleep 6; shot 9-again
-adb logcat -d | grep -iE "capacitor|chromium.*console|AndroidRuntime" | tail -80 > shots/log.txt
-cat shots/log.txt
+adb logcat -d | grep -iE "capacitor|chromium.*console|AndroidRuntime" > shots/log.txt
+tail -80 shots/log.txt
 # klein overzichtsplaatje in het logboek
 sudo apt-get install -y -q imagemagick >/dev/null 2>&1
 montage shots/*.png -resize 300x -tile 5x -geometry +4+4 -quality 60 shots/all.jpg && { echo IMG_BEGIN; base64 -w 1000 shots/all.jpg; echo IMG_END; }
