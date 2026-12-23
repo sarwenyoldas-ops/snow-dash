@@ -72,7 +72,7 @@ m=m.replace('android:allowBackup="true"','android:allowBackup="false"')
 open('app/src/main/AndroidManifest.xml','w').write(m)
 g=open('app/build.gradle').read()
 if 'versionCode 1' not in g or 'versionName "1.0"' not in g: print('WARNING: version lines not found in build.gradle')
-g=g.replace('versionCode 1','versionCode 5',1).replace('versionName "1.0"','versionName "1.4"',1)
+g=g.replace('versionCode 1','versionCode 6',1).replace('versionName "1.0"','versionName "1.5"',1)
 g=g.replace('    buildTypes {\n        release {','''    signingConfigs {
         release {
             if (System.getenv("KEYSTORE_FILE")) {

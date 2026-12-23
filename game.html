@@ -79,7 +79,7 @@ button:focus-visible{outline:.2em solid #ffd166;outline-offset:.15em}
 #pauseL h2{color:var(--navy)}
 .sect{margin:.2em 0 -.1em;font-weight:700;font-size:.82em;color:var(--navy);display:flex;align-items:center;gap:.4em}
 .sect small{font-weight:500;opacity:.75}
-.chip{position:relative}
+.chip{position:relative;align-content:start}
 .chip canvas{width:3.4em;height:3.4em}
 .chip.locked{background:#d9e6f0}
 .chip.pend{box-shadow:0 0 0 .2em var(--coral)}
@@ -87,6 +87,13 @@ button:focus-visible{outline:.2em solid #ffd166;outline-offset:.15em}
 .chip .cost svg{width:1.05em;height:1.05em}
 #o-unl{background:#fff4d0;border-radius:.8em;padding:.4em .7em;font-size:.95em;line-height:1.3;border:0;color:var(--ink)}
 #o-unl[hidden]{display:none}
+.chip .needs{display:grid;gap:.15em;width:86%;margin-top:.15em}
+.chip .needs i{font-style:normal;font-weight:700;font-size:.86em;line-height:1.35;color:#fff;border-radius:1em;display:flex;justify-content:center;align-items:center;gap:.35em}
+.chip .needs small{font-size:.8em;opacity:.9}
+.easy{background:#1c8a66}.normal{background:#2a74c2}.hard{background:#d43f49}
+.need3{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em;margin-top:.45em}
+.need3>span{display:grid;justify-items:center;color:#fff;border-radius:.8em;padding:.3em .2em;line-height:1.25}
+.need3 b{font-size:1.15em}
 .chip .lock{position:absolute;top:.25em;right:.3em;width:1.15em;height:1.15em;color:var(--navy);opacity:.8}
 .ribbon{background:#eef6fb;border:.1em dashed #9db8cc;border-radius:.8em;padding:.4em .7em;font-size:.9em;line-height:1.3}
 .foot{position:sticky;bottom:0;z-index:2;margin:0 -1em;padding:.5em 1em calc(.9em + var(--sb));background:linear-gradient(rgba(255,255,255,0),#fff .5em)}
@@ -193,13 +200,14 @@ const OUT=[
  {n:'Astronaut',t:'astro',j:'#e9edf2',p:'#c7ced8',s:'#f2a33a',h:'#e9edf2',sl:'#6b7c93',pw:'Rocket Start',tx:'Gets 3 sec of turbo and extra distance from the avalanche',ab:{startPerk:'turbo',startDur:3,lead0:40}},
  {n:'Polar Bear',t:'bear',j:'#efe6d8',p:'#d8c9b4',s:'#8fd0e8',h:'#efe6d8',sl:'#4aa3df',pw:'Powerhouse',tx:'Trees slow you down less, and snowball jumps go further',ab:{rock:1,slowHit:.72}},
  {n:'Unicorn',t:'unicorn',j:'#f08ac8',p:'#a56bd1',s:'#7de0d0',h:'#f6b3dc',sl:'#8f6bd1',pw:'Magic',tx:'Perk gates come 25% closer together',ab:{gate:.75}},
- /* mystery characters: unlocked by reaching a score (need), 2 powers each */
- {n:'Viking',t:'viking',lock:1,j:'#8a5a3a',p:'#5b4636',s:'#d9a441',h:'#9aa6b5',sl:'#6b4a2f',pw:'Shield Bearer',need:1000,tx:'Starts every run with a Shield, and crashes slow you down less',ab:{startPerk:'shield',slowHit:.8}},
- {n:'Ninja',t:'ninja',lock:1,j:'#262b3a',p:'#1d2130',s:'#e8505b',h:'#262b3a',sl:'#3b4455',pw:'Shadow',need:4000,tx:'Much harder to hit, and 10% faster',ab:{hitR:-5,spd:1.1}},
- {n:'Wizard',t:'wizard',lock:1,j:'#5b3fa8',p:'#3a2a6e',s:'#f2c14e',h:'#7a4fd1',sl:'#b8863a',pw:'Spellcaster',need:12000,tx:'Perks last 50% longer, Jump gives 4 jumps, and perk gates come 40% closer',ab:{perkDur:1.5,gate:.6}},
- {n:'Robot',t:'robot',lock:1,j:'#9fb2c4',p:'#6f8296',s:'#ff7a1a',h:'#c9d3de',sl:'#4a5a6e',pw:'Magnet Bot',need:6000,tx:'Always pulls in nearby gifts, and distance gives 25% more points',ab:{mag:110,ptsMul:1.25}},
- {n:'Dragon',t:'dragon',lock:1,j:'#3aa56b',p:'#2a7a4f',s:'#ffb347',h:'#3aa56b',sl:'#c2542b',pw:'Fire Breather',need:8500,tx:'Snowball jumps go further, and the avalanche creeps 8% slower',ab:{rock:1,av:.92}},
- {n:'Pirate',t:'pirate',lock:1,j:'#b03a3a',p:'#2a2a3a',s:'#f2e3b0',h:'#1d1d24',sl:'#7a4a2a',pw:'Treasure Hunter',need:2500,tx:'Starts with 6 sec of Magnet, and gifts are worth 12 points',ab:{startPerk:'magnet',startDur:6,giftPts:12}},
+ /* mystery characters: unlocked by reaching a score in one run. Elk niveau heeft eigen aantallen, want op Easy haal je
+    veel makkelijker punten dan op Hard (gemeten met testspelers: Easy ongeveer 2,7x Normal, Hard ongeveer 0,4x Normal) */
+ {n:'Viking',t:'viking',lock:1,j:'#8a5a3a',p:'#5b4636',s:'#d9a441',h:'#9aa6b5',sl:'#6b4a2f',pw:'Shield Bearer',need:{easy:2500,normal:1000,hard:400},tx:'Starts every run with a Shield, and crashes slow you down less',ab:{startPerk:'shield',slowHit:.8}},
+ {n:'Ninja',t:'ninja',lock:1,j:'#262b3a',p:'#1d2130',s:'#e8505b',h:'#262b3a',sl:'#3b4455',pw:'Shadow',need:{easy:11000,normal:4000,hard:1600},tx:'Much harder to hit, and 10% faster',ab:{hitR:-5,spd:1.1}},
+ {n:'Wizard',t:'wizard',lock:1,j:'#5b3fa8',p:'#3a2a6e',s:'#f2c14e',h:'#7a4fd1',sl:'#b8863a',pw:'Spellcaster',need:{easy:23000,normal:12000,hard:4000},tx:'Perks last 50% longer, Jump gives 4 jumps, and perk gates come 40% closer',ab:{perkDur:1.5,gate:.6}},
+ {n:'Robot',t:'robot',lock:1,j:'#9fb2c4',p:'#6f8296',s:'#ff7a1a',h:'#c9d3de',sl:'#4a5a6e',pw:'Magnet Bot',need:{easy:15000,normal:6000,hard:2400},tx:'Always pulls in nearby gifts, and distance gives 25% more points',ab:{mag:110,ptsMul:1.25}},
+ {n:'Dragon',t:'dragon',lock:1,j:'#3aa56b',p:'#2a7a4f',s:'#ffb347',h:'#3aa56b',sl:'#c2542b',pw:'Fire Breather',need:{easy:19000,normal:8500,hard:3200},tx:'Snowball jumps go further, and the avalanche creeps 8% slower',ab:{rock:1,av:.92}},
+ {n:'Pirate',t:'pirate',lock:1,j:'#b03a3a',p:'#2a2a3a',s:'#f2e3b0',h:'#1d1d24',sl:'#7a4a2a',pw:'Treasure Hunter',need:{easy:7000,normal:2500,hard:1000},tx:'Starts with 6 sec of Magnet, and gifts are worth 12 points',ab:{startPerk:'magnet',startDur:6,giftPts:12}},
  {n:'Fox',t:'fox',shop:1,cost:400,j:'#f08a3a',p:'#7a4a2a',s:'#fff3e6',h:'#f08a3a',sl:'#2f9e5b',pw:'Sly Collector',tx:'Gifts fly to you from further away, and each gift pushes the avalanche back twice as far',ab:{mag:130,giftLead:2}},
  {n:'Ice Knight',t:'knight',shop:1,cost:800,j:'#9fc9ea',p:'#5d7a99',s:'#7fd3ff',h:'#c9d6e3',sl:'#5d7a99',pw:'Frost Guard',tx:'Starts every run with Freezer, perks last 40% longer, and Jump gives 4 jumps',ab:{startPerk:'freeze',perkDur:1.4}},
  {n:'Snow Hero',t:'hero',shop:1,cost:1500,j:'#1fa89a',p:'#16786e',s:'#ffffff',h:'#ff8a3d',sl:'#8c6bd9',pw:'Speed Star',tx:'Starts with a Shield, is 10% faster, and trees barely slow you down',ab:{startPerk:'shield',spd:1.1,slowHit:.85}},
@@ -235,7 +243,14 @@ if(!OUT[cfg.outfit])cfg.outfit=0;if(!SKIN[cfg.skin])cfg.skin=0;if(!HAIR[cfg.hair
 const best=Object.assign({easy:0,normal:0,hard:0},ld('sl-best',{}));for(const k in DF)best[k]=Math.max(0,Math.floor(+best[k])||0);
 const bestAny=()=>Math.max(best.easy,best.normal,best.hard);
 let bank=+ld('sl-bank',0);bank=Number.isFinite(bank)?Math.max(0,Math.floor(bank)):0;let owned=ld('sl-own',[]);if(!Array.isArray(owned))owned=[];owned=owned.filter(x=>typeof x==='string');
-const isOpen=i=>OUT[i].shop?owned.includes(OUT[i].n):(!OUT[i].lock||bestAny()>=OUT[i].need);
+const reached=i=>Object.keys(DF).some(k=>best[k]>=OUT[i].need[k]);
+/* eenmaal vrijgespeeld blijft vrijgespeeld. Bij de overstap naar deze versie tellen de oude regels nog één keer mee
+   (toen gold voor elk niveau het aantal van Normal), zodat niemand een personage kwijtraakt */
+let unl=ld('sl-unl',null);
+const oldRule=!Array.isArray(unl);unl=oldRule?[]:unl.filter(n=>OUT.some(o=>o.lock&&o.n===n));
+function keepUnl(old){let ch=old;OUT.forEach((o,i)=>{if(o.lock&&!unl.includes(o.n)&&(reached(i)||old&&bestAny()>=o.need.normal)){unl.push(o.n);ch=true}});if(ch)sv('sl-unl',unl)}
+keepUnl(oldRule);
+const isOpen=i=>OUT[i].shop?owned.includes(OUT[i].n):(!OUT[i].lock||unl.includes(OUT[i].n)||reached(i));
 cfg.outfit=+cfg.outfit||0;if(!isOpen(cfg.outfit))cfg.outfit=0;
 let muted=!!ld('sl-mute',false),dk=ld('sl-last','normal');if(!DF[dk])dk='normal';
 
@@ -709,10 +724,10 @@ function die(){
   runsN++;sv('sl-runs',runsN);
   try{endRun(1)}catch(e){missGot=[];bonusGot=false}
 }
-function keepBest(){if(score>best[dk]){best[dk]=score;newBest=true;sv('sl-best',best)}}
+function keepBest(){if(score>best[dk]){best[dk]=score;newBest=true;sv('sl-best',best);keepUnl(false)}}
 /* stoppen via pauze: je record en doelen blijven gewoon bewaard */
 function quitRun(){if(mode==='play'){keepBest();try{endRun(0)}catch(e){}}paused=false;showMenu()}
-function nextMystery(){const l=OUT.map((o,i)=>i).filter(i=>OUT[i].lock&&!isOpen(i)).sort((a,b)=>OUT[a].need-OUT[b].need);return l.length?l[0]:null}
+function nextMystery(){const l=OUT.map((o,i)=>i).filter(i=>OUT[i].lock&&!isOpen(i)).sort((a,b)=>OUT[a].need.normal-OUT[b].need.normal);return l.length?l[0]:null}
 function showOver(){
   overShown=true;overAt=performance.now();setUI('over');
   $('o-lv').textContent=D.n+(runClose?' · '+runClose+(runClose===1?' close call':' close calls'):'');
@@ -721,8 +736,8 @@ function showOver(){
   $('o-best').textContent=newBest?'★ New best! ★':'Best: '+best[dk];$('o-best').classList.toggle('nb',newBest);
   $('o-gifts').textContent='+'+gifts+(gifts===1?' gift':' gifts')+' saved · You have '+bank+(OUT.some((o,i)=>o.shop&&!isOpen(i))?' to spend in Outfits':'');
   const nx=nextMystery(),ou=$('o-unl');
-  if(newUnl.length){ou.hidden=false;const nm=newUnl.slice().sort((a,b)=>OUT[a].need-OUT[b].need).map(i=>OUT[i].n),nt=nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm[nm.length-1]:nm[0];ou.innerHTML='<b>'+(nm.length>1?'Mystery characters unlocked!':'Mystery character unlocked!')+'</b><br>'+nt+(nm.length>1?' are':' is')+' waiting in Outfits.'}
-  else if(nx!=null){ou.hidden=false;ou.innerHTML='Next mystery character: <b>'+OUT[nx].need+' points</b> in one run'}
+  if(newUnl.length){ou.hidden=false;const nm=newUnl.slice().sort((a,b)=>OUT[a].need.normal-OUT[b].need.normal).map(i=>OUT[i].n),nt=nm.length>1?nm.slice(0,-1).join(', ')+' and '+nm[nm.length-1]:nm[0];ou.innerHTML='<b>'+(nm.length>1?'Mystery characters unlocked!':'Mystery character unlocked!')+'</b><br>'+nt+(nm.length>1?' are':' is')+' waiting in Outfits.'}
+  else if(nx!=null){ou.hidden=false;ou.innerHTML='Next mystery character: <b>'+OUT[nx].need[dk]+' points</b> in one run on '+D.n}
   else ou.hidden=true;
   $('share').textContent='Share score';$('again').focus({preventScroll:true});
 }
@@ -849,7 +864,7 @@ function update(dt){
     if(has('turbo')&&Math.random()<dt*60)parts.push({x:px+(Math.random()-.5)*10,y:PY+24,vx:(Math.random()-.5)*50,vy:60,l:.35,r:3+Math.random()*3,c:'255,'+(120+Math.floor(Math.random()*100))+',40'});
     score=Math.floor(scoreF);
     if(!beatBest&&best0>0&&score>best0){beatBest=true;say('New best!','You beat your record of '+best0,2.2);tone(700,1400,.25,'sine',.07);burst('255,210,80',px,PY-20,18,260,.7)}
-    {const u=OUT.findIndex((o,i)=>o.lock&&!had0[i]&&!unlSaid.includes(i)&&score>=o.need);
+    {const u=OUT.findIndex((o,i)=>o.lock&&!had0[i]&&!unlSaid.includes(i)&&score>=o.need[dk]);
     if(u>=0){unlSaid.push(u);say('Mystery character!','Unlocked! Find out who after this run',2.8);tone(520,1560,.4,'sine',.08);burst('255,210,80',px,PY-20,22,300,.8)}}
     if(lead<=0)die()
   }else{
@@ -1141,10 +1156,9 @@ const panel=$('panel');
 const dots=(a,arr,lab)=>'<div class="dots"><span>'+lab+'</span>'+arr.map((c,i)=>'<button type="button" class="dot" data-a="'+a+'" data-v="'+i+'" aria-label="'+lab+' '+(i+1)+'"><i style="background:'+c+'"></i></button>').join('')+'</div>';
 const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const GIFT='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="13" rx="2" fill="#ff5a4f"/><rect x="10.5" y="8" width="3" height="13" fill="#ffd34d"/><rect x="3" y="6" width="18" height="4" rx="1.5" fill="#ff5a4f"/><path d="M12 6C10 2 6 3 7.5 6M12 6c2-4 6-3 4.5 0" fill="none" stroke="#ffd34d" stroke-width="2"/></svg>';
-const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2a900" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
 const shopL=OUT.map((o,i)=>i).filter(i=>OUT[i].shop).sort((a,b)=>OUT[a].cost-OUT[b].cost);
 let pend=-1;
-const normal=OUT.map((o,i)=>i).filter(i=>!OUT[i].lock&&!OUT[i].shop),mystery=OUT.map((o,i)=>i).filter(i=>OUT[i].lock).sort((a,b)=>OUT[a].need-OUT[b].need);
+const normal=OUT.map((o,i)=>i).filter(i=>!OUT[i].lock&&!OUT[i].shop),mystery=OUT.map((o,i)=>i).filter(i=>OUT[i].lock).sort((a,b)=>OUT[a].need.normal-OUT[b].need.normal);
 panel.innerHTML='<div class="seg" role="group" aria-label="Character"><button type="button" data-a="g" data-v="girl">Girl</button><button type="button" data-a="g" data-v="boy">Boy</button></div>'
   +dots('skin',SKIN,'Skin')+dots('hair',HAIR,'Hair')
   +'<div id="power" aria-live="polite"></div>'
@@ -1156,11 +1170,14 @@ panel.innerHTML='<div class="seg" role="group" aria-label="Character"><button ty
   +'<div class="chips" id="chipsC"></div>'
   +'<div class="ribbon" id="shopU"></div>'
   +'<div class="foot"><button type="button" class="done" id="done">Done</button></div>';
+const LV=Object.keys(DF);
+/* drie vakjes: hoeveel punten je op elk niveau nodig hebt, en je beste score daar */
+function needHTML(i){return '<span class="need3">'+LV.map(k=>'<span class="'+k+'"><small>'+DF[k].n+'</small><b>'+OUT[i].need[k]+'</b><small>Best: '+best[k]+'</small></span>').join('')+'</span>'}
 function chipHTML(i){
   const o=OUT[i];
   if(o.shop&&!isOpen(i))return '<button type="button" class="chip locked'+(pend===i?' pend':'')+'" data-a="outfit" data-v="'+i+'" aria-label="'+o.n+', costs '+o.cost+' gifts"><canvas width="144" height="144"></canvas>'+LOCK+'<span>'+o.n+'</span><span class="cost">'+GIFT+o.cost+'</span></button>';
   if(isOpen(i))return '<button type="button" class="chip" data-a="outfit" data-v="'+i+'"><canvas width="144" height="144"></canvas>'+o.n+'</button>';
-  return '<button type="button" class="chip locked" data-a="outfit" data-v="'+i+'" aria-label="Mystery character, locked. Reach '+o.need+' points in one run to unlock."><canvas width="144" height="144"></canvas>'+LOCK+'<span>???</span><span class="cost">'+STAR+o.need+'</span></button>';
+  return '<button type="button" class="chip locked" data-a="outfit" data-v="'+i+'" aria-label="Mystery character, locked. To unlock, score in one run: '+LV.map(k=>o.need[k]+' points on '+DF[k].n).join(', or ')+'."><canvas width="144" height="144"></canvas>'+LOCK+'<span>???</span><span class="needs">'+LV.map(k=>'<i class="'+k+'"><small>'+DF[k].n[0]+'</small>'+o.need[k]+'</i>').join('')+'</span></button>';
 }
 function silhouette(c){
   c.fillStyle='#3d5f7c';c.beginPath();c.arc(32,21,9,0,TAU);c.fill();rr(c,21,31,22,20,8);c.fill();rr(c,17,50,30,6,3);c.fill();
@@ -1184,7 +1201,7 @@ function refreshWard(){
   panel.querySelectorAll('[data-a]').forEach(b=>{const a=b.dataset.a,v=b.dataset.v;b.setAttribute('aria-pressed',String(String(cfg[a])===v))});
   drawChips();
   const nx=nextMystery();
-  $('nextU').innerHTML=nx==null?'<b>All mystery characters unlocked!</b>':'Unlock the next mystery character by scoring <b>'+OUT[nx].need+' points</b> in one run. Your best: <b>'+bestAny()+'</b>.';
+  $('nextU').innerHTML=nx==null?'<b>All mystery characters unlocked!</b>':'<b>Next mystery character:</b> reach one of these scores in one run.'+needHTML(nx);
   shopText();
   refreshWho();
 }
@@ -1207,7 +1224,7 @@ panel.addEventListener('click',e=>{
   if(a==='outfit'&&OUT[+b.dataset.v].shop&&!isOpen(+b.dataset.v)){pend=+b.dataset.v;refreshWard();tone(520,700,.05,'sine',.04);return}
   pend=-1;
   if(a==='outfit'&&!isOpen(+b.dataset.v)){
-    const nu=$('nextU');nu.innerHTML='<b>Locked.</b> Score <b>'+OUT[+b.dataset.v].need+' points</b> in one run on any level to unlock this mystery character. Your best: <b>'+bestAny()+'</b>.';tone(300,220,.1,'triangle',.04);return;
+    const nu=$('nextU');nu.innerHTML='<b>Locked.</b> To unlock this one, reach one of these scores in one run.'+needHTML(+b.dataset.v);tone(300,220,.1,'triangle',.04);return;
   }
   cfg[a]=a==='g'?b.dataset.v:+b.dataset.v;sv('sl-cfg',cfg);refreshWard();tone(520,700,.05,'sine',.04);
 });

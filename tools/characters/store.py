@@ -18,8 +18,8 @@ if __name__=='__main__':
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome'); c=b.new_context(viewport={'width':412,'height':732},device_scale_factor=2.7,has_touch=True,is_mobile=True)
     for n,o in SH:
         pg=c.new_page(); pg.set_default_timeout(0); pg.goto('file:///home/claude/t/st.html'); pg.evaluate("localStorage.clear()"); ev=lambda s:pg.evaluate("s=>__t.ev(s)",s)
-        ev("sv('sl-runs',9);sv('sl-best',{easy:890,normal:735,hard:410});sv('sl-bank',640);sv('sl-own',['Fox']);sv('sl-daily',{last:dayKey(),streak:3})"); pg.reload(); pg.wait_for_timeout(2500); ev("openDaily(false)")
-        if n=='heroes': pg.tap('#wardBtn'); pg.wait_for_timeout(500); pg.tap('.chip[data-v="%d"]'%ev("OUT.findIndex(o=>o.n==='Dragon')<0?0:isOpen(OUT.findIndex(o=>o.n==='Fox'))?OUT.findIndex(o=>o.n==='Fox'):0")); pg.wait_for_timeout(900); pg.evaluate("document.querySelector('.panel').scrollTop=285"); pg.wait_for_timeout(300)
+        ev("sv('sl-runs',9);sv('sl-best',{easy:890,normal:735,hard:380});sv('sl-bank',640);sv('sl-own',['Fox']);sv('sl-daily',{last:dayKey(),streak:3})"); pg.reload(); pg.wait_for_timeout(2500); ev("openDaily(false)")
+        if n=='heroes': pg.tap('#wardBtn'); pg.wait_for_timeout(500); pg.tap('.chip[data-v="%d"]'%ev("OUT.findIndex(o=>o.n==='Dragon')<0?0:isOpen(OUT.findIndex(o=>o.n==='Fox'))?OUT.findIndex(o=>o.n==='Fox'):0")); pg.wait_for_timeout(900); pg.evaluate("(()=>{const p=document.querySelector('.panel'),c=document.querySelectorAll('#chipsA .chip')[4];p.scrollTop+=c.getBoundingClientRect().top-p.getBoundingClientRect().top-14})()"); pg.wait_for_timeout(300)
         elif n!='menu':
             ev("best.normal=0;best.hard=0;best.easy=0"); 
             for sd in range(1,60):
