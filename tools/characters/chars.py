@@ -261,7 +261,7 @@ def snout(noseM,y=-.6,z=None,sz=(.085,.055,.06)):
     ball((0,y,z),sz,noseM)
 def animalsmile(h,z,w=.12,m_=None):
     k=mat('line','#2a1a1a',.5)
-    for s in(-1,1): tube([(0,surf(h,0,z+.03)-.012,z+.03),(s*w*.5,surf(h,s*w*.5,z-.03)-.012,z-.03),(s*w,surf(h,s*w,z+.01)-.012,z+.01)],[.012,.013,.007],k,n=8,seg=20)
+    for s in(-1,1): tube([(0,surf(h,0,z+.03)-.05,z+.03),(s*w*.3,surf(h,s*w*.3,z-.035)-.05,z-.035),(s*w*.75,surf(h,s*w*.75,z-.025)-.05,z-.025),(s*w*1.12,surf(h,s*w*1.12,z+.05)-.045,z+.05)],[.012,.013,.013,.007],k,n=8,seg=30)
 def animalhead(fm,muz,ears,noseM,eyec,n=30000,L=.06,muzzle=(.21,.2,.15),mz=-.17,facekeep=None,my=-.36):
     x,y,z=HC; h=merge([ball(HC,(.47,.43,.43),fm),ball((0,y+my,z+mz),muzzle,fm)]+[ball((s*.24,y-.2,z-.17),(.21,.2,.18),fm) for s in(-1,1)],.02,fm,8)
     eye=lambda P:sum(((np.abs(P[:,0])-.17)/.1)**2+((P[:,2]-(z-.0))/.105)**2<1 for _ in(0,)).astype(bool)&(P[:,1]<-.2)
